@@ -1,10 +1,18 @@
 # Band-with Mini
 
-**A1 · PCB source preview** / A compact Daisy Seed guitar-effects pedal prototype.
+A compact Daisy Seed guitar-effects pedal prototype, developed as the hardware companion to Band-with.
 
-![Band-with Mini A1 board-only CAD render](assets/a1-overview.jpg)
+![Band-with Mini physical prototype](assets/mini-physical.jpg)
+
+*Actual prototype photographed by Qing; cropped from the original shared post.*
+
+[Band-with website and interactive Mini assembly preview](https://bubble-well.github.io/band-with-agent/) · [A1 PCB source](hardware/A1/Band-with-Mini-A1.kicad_pcb)
+
+## A1 · PCB source preview
 
 The A1 board adapts the open-source 125B design for a four-knob, single-footswitch layout. Designed around Daisy Seed headers, audio input/output, MIDI I/O and relay bypass circuitry.
+
+![Band-with Mini A1 board-only CAD render](assets/a1-overview.jpg)
 
 ![A1 front and back CAD views](assets/a1-sides.jpg)
 
@@ -15,7 +23,7 @@ The A1 board adapts the open-source 125B design for a four-knob, single-footswit
 | Controls | 4 potentiometer footprints, 1 footswitch footprint |
 | Source | [KiCad PCB · A1](hardware/A1/Band-with-Mini-A1.kicad_pcb) |
 
-**Prototype status.** The historical A1 layout can be opened in KiCad. The CAD views above were rendered from its actual PCB geometry, without components; they are not photographs. Electrical bring-up, MIDI output fault tolerance and enclosure/screen clearance are not fully verified. This is a board-only source preview, not a complete schematic, assembly guide, or manufacturing release. BOM, Gerbers, missing model files and enclosure designs are deliberately omitted.
+The CAD views are rendered from the actual historical A1 PCB geometry, without components; they are not photographs. This is a board-only source preview, not a complete schematic, validated clearance/electrical specification, assembly guide, or manufacturing release. BOM, Gerbers, missing model files and enclosure designs are deliberately omitted.
 
 ## Credits
 

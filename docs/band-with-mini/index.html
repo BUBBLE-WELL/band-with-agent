@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Band-with Mini：给band-with做一个diy效果器！">
+<title>Band-with Mini</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap');
+/* Same tokens as site/music/landing.css */
+:root {
+  --bg: #ffffff; --ink: #162e1b; --muted: #55655a; --accent: #d9f6a2; --frame: #e9ece4; --soft: #f4f6f0;
+  --line: 1px solid var(--ink);
+  --cjk: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Hiragino Sans GB', sans-serif;
+  --mono: 'Space Mono', var(--cjk);
+  --display: 'Helvetica Neue', Arial, var(--cjk);
+  --gutter: max(24px, calc((100% - 1040px) / 2));
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; color: var(--ink); background: var(--bg); font-family: var(--mono); overflow-x: hidden; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+
+.site-shell { position: relative; margin: 18px; border: var(--line); }
+.site-shell::before, .site-shell::after { content: ""; position: absolute; bottom: -1px; width: 40px; height: 40px; border: var(--line); border-top: 0; pointer-events: none; }
+.site-shell::before { left: -1px; border-right: 0; }
+.site-shell::after { right: -1px; border-left: 0; }
+
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 24px; border-bottom: var(--line); font-size: 13px; letter-spacing: .04em; }
+.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
+.brand-logo { display: block; width: 136px; height: 18px; }
+.chip { display: inline-block; padding: 3px 7px; background: var(--accent); border: var(--line); font: 700 11px var(--mono); letter-spacing: .06em; white-space: nowrap; }
+.topbar-link { text-decoration: none; border-bottom: 1px solid var(--ink); }
+.topbar-nav { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+
+.hero { display: grid; grid-template-columns: 1.05fr .95fr; align-items: center; gap: 24px; padding: 9vh var(--gutter) 8vh; border-bottom: var(--line); }
+.eyebrow { display: inline-block; padding: 6px 10px; background: var(--ink); color: var(--bg); font-size: 12px; letter-spacing: .08em; }
+h1 { margin: 28px 0 24px; font: 700 clamp(40px, 6vw, 88px)/.98 var(--display); letter-spacing: -.045em; }
+h1 span { display: block; }
+h1 em { font-style: normal; background: var(--accent); padding: 0 .08em; }
+.subline { margin: 0; font-size: 15px; line-height: 1.7; color: var(--muted); }
+.hero-art svg { display: block; width: 100%; height: auto; }
+.hero-art #hero-svg { display: none; }
+.hero-art .physical-photo { display: block; width: 100%; max-width: 336px; height: auto; margin: auto; }
+
+section.block { padding: 64px var(--gutter); border-bottom: var(--line); }
+h2 { display: flex; align-items: baseline; gap: 14px; margin: 0 0 28px; font: 700 clamp(24px, 2.6vw, 34px)/1.1 var(--display); letter-spacing: -.02em; }
+.label { padding: 4px 8px; background: var(--ink); color: var(--bg); font: 700 12px var(--mono); letter-spacing: .08em; }
+
+/* Design-file look: dot-grid canvas + layers panel */
+.stage { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(260px, .8fr); border: var(--line); }
+.canvas { position: relative; border-right: var(--line); background-color: #fbfcf8; background-image: radial-gradient(#c9d1c3 1px, transparent 1px); background-size: 16px 16px; padding: 44px 16px 60px; }
+.canvas svg { display: block; width: 100%; max-height: 78vh; margin: 0 auto; }
+.tag { position: absolute; top: 12px; left: 12px; font-size: 11px; letter-spacing: .06em; background: var(--bg); border: var(--line); padding: 3px 7px; }
+.tag.right { left: auto; right: 12px; background: var(--ink); color: var(--bg); }
+.controls { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 10px; background: var(--bg); border: var(--line); padding: 8px 10px; font-size: 12px; }
+.controls #hint { white-space: nowrap; font-weight: 700; }
+.controls input[type="range"] { flex: 1; min-width: 0; accent-color: var(--ink); cursor: ew-resize; }
+.controls input[type="range"]:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.model-note { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 0; font-size: 10px; color: var(--muted); }
+.model-note span { padding: 2px 6px; border: 1px solid #b9c4b4; background: var(--bg); }
+
+.panel { display: flex; flex-direction: column; background: var(--bg); font-size: 12px; }
+.panel-head { display: flex; justify-content: space-between; padding: 10px 14px; border-bottom: var(--line); font-weight: 700; letter-spacing: .06em; }
+.panel-head span:last-child { color: var(--muted); font-weight: 400; }
+.layers { list-style: none; margin: 0; padding: 6px 0; }
+.layers li { display: grid; grid-template-columns: 22px 26px 1fr; gap: 8px; align-items: center; padding: 10px 14px; cursor: default; border-left: 3px solid transparent; }
+.layers li.on { background: var(--accent); border-left-color: var(--ink); }
+.layers .n { font-weight: 700; color: var(--muted); }
+.layers svg { width: 22px; height: 22px; }
+.layers b { display: block; font: 700 15px/1.2 var(--display); }
+.layers .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.layers .chips span { padding: 1px 6px; border: 1px solid #b9c4b4; background: var(--soft); font-size: 11px; }
+.layers li.on .chips span { background: var(--bg); border-color: var(--ink); }
+.props { margin-top: auto; border-top: var(--line); padding: 12px 14px; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; }
+.props dt { color: var(--muted); }
+.props dd { margin: 0; font-weight: 700; }
+svg .layer { transition: opacity .2s; }
+svg.focusing .layer { opacity: .12; }
+svg.focusing .layer.on { opacity: 1; }
+
+/* Panel face remains a true front view. */
+.face-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 300px); border: var(--line); }
+.face-canvas { background-color: #fbfcf8; background-image: radial-gradient(#c9d1c3 1px, transparent 1px); background-size: 16px 16px; padding: 24px; border-right: var(--line); }
+.face-canvas svg { display: block; width: 100%; max-height: 82vh; margin: 0 auto; }
+.face-side { display: grid; min-width: 0; }
+.screens { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--ink); align-content: start; }
+.screens .panel-head { grid-column: 1 / -1; background: var(--bg); }
+.screens figure { margin: 0; padding: 10px; background: var(--bg); cursor: pointer; }
+.screens figure.on { background: var(--accent); }
+.screens svg { display: block; width: 100%; background: #000; }
+.screens figcaption { margin-top: 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em; }
+.footer .credits { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 11px; opacity: .8; }
+.footer .credits span { opacity: .7; }
+.views { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; border: var(--line); background: var(--bg); z-index: 1; }
+.views button { min-width: 36px; padding: 3px 10px; border: 0; background: var(--bg); color: var(--ink); font: 700 12px var(--mono); cursor: pointer; }
+.views button + button { border-left: var(--line); }
+.views button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.modes { border-bottom: var(--line); background: var(--bg); }
+.mode-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 10px; }
+.mode-list button { padding: 6px 4px; border: 1px solid var(--ink); background: var(--bg); color: var(--ink); font: 700 12px var(--mono); cursor: pointer; }
+.mode-list button small { display: block; font-weight: 400; font-size: 10px; color: var(--muted); }
+.mode-list button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.mode-list button[aria-pressed="true"] small { color: var(--accent); }
+.mode-note { margin: 0; padding: 0 10px 10px; font-size: 11px; line-height: 1.6; color: var(--muted); }
+#fsw-btn { cursor: pointer; outline: none; }
+#fsw-btn:focus-visible .fsw-nut { stroke: #e5484d; stroke-width: .8; }
+#fsw-btn .fsw-cap { transition: r .08s; }
+#fsw-btn.pressed .fsw-cap { r: 2.4; }
+
+/* Landscape panel view: white work surface, compact right rail, centered vertically. */
+@media (orientation: landscape) and (min-width: 901px) {
+  .face-wrap { min-height: min(760px, calc(100svh - 190px)); align-items: center; background: #fff; }
+  .face-canvas { display: grid; place-items: center; min-height: 100%; background: #fff; background-image: none; }
+  .face-canvas svg { width: min(100%, 600px); height: min(72svh, 700px); max-height: min(72svh, 700px); }
+  .face-side { align-self: center; align-content: center; background: #fff; }
+  .screens { align-self: start; background: var(--ink); }
+}
+
+/* Milestones: one overall completion bar, then individually readable states. */
+.progress-overview { margin: -4px 0 18px; padding: 12px 14px; border: var(--line); background: #fbfcf8; }
+.progress-copy { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 9px; }
+.progress-copy strong { font: 700 15px var(--mono); }
+.progress-copy span { font-size: 12px; color: var(--muted); }
+.progress-track { height: 8px; border: var(--line); background: var(--bg); }
+.progress-track span { display: block; width: 0; height: 100%; background: var(--ink); transition: width .25s ease; }
+.progress-key { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 8px; font: 700 10px var(--mono); letter-spacing: .05em; }
+.progress-key span { display: inline-flex; align-items: center; gap: 5px; }
+.progress-key span::before { content: ""; width: 7px; height: 7px; background: var(--frame); border: 1px solid var(--ink); }
+.progress-key [data-state="done"]::before { background: var(--ink); }
+.progress-key [data-state="doing"]::before { background: var(--accent); }
+.steps { list-style: none; margin: 0; padding: 1px; display: grid; grid-template-columns: repeat(8, 1fr); gap: 1px; border: var(--line); background: var(--ink); }
+.steps li { position: relative; min-width: 0; padding: 12px; background: var(--bg); font-size: 12px; }
+.steps li::before { content: ""; display: block; height: 4px; margin: -12px -12px 12px; background: var(--frame); }
+.steps .done::before { background: var(--ink); }
+.steps .doing::before { background: var(--accent); }
+.steps b { display: block; font: 700 15px/1.2 var(--display); margin-bottom: 6px; }
+.steps i { font-style: normal; padding: 1px 6px; border: var(--line); font-size: 10px; letter-spacing: .06em; }
+.steps .done i { background: var(--ink); color: var(--bg); }
+.steps .doing i { background: var(--accent); }
+.steps .doing { background: #f5f9ed; }
+.steps .next { color: var(--muted); }
+.steps .next i { border-color: #b9c4b4; }
+
+.footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 20px; padding: 18px 24px; background: var(--ink); color: var(--bg); font-size: 12px; }
+
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; }
+  .hero-art { max-width: 420px; }
+  .stage, .face-wrap { grid-template-columns: 1fr; }
+  .canvas, .face-canvas { border-right: 0; border-bottom: var(--line); }
+  .steps { grid-template-columns: repeat(4, 1fr); }
+}
+@media (max-width: 520px) {
+  .site-shell { margin: 8px; }
+  .topbar { padding: 12px 16px; }
+  .topbar { flex-wrap: wrap; }
+  .topbar-nav { width: 100%; font-size: 11px; }
+  section.block { padding: 44px 16px; }
+  .hero { padding: 44px 16px; }
+  .steps { grid-template-columns: repeat(2, 1fr); }
+  .screens { grid-template-columns: repeat(3, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<main class="site-shell">
+  <header class="topbar">
+    <a class="brand" href="#top"><img class="brand-logo" src="../wordmark.svg?v=fa2db863" alt="BAND-WITH" width="136" height="18"><span class="chip">MINI</span></a>
+    <nav class="topbar-nav" aria-label="页面导航"><a class="topbar-link" href="../">回到 Band-with</a></nav>
+  </header>
+
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <div>
+      <span class="eyebrow">band-with mini :)</span>
+      <h1 id="hero-title"><span>Your band mate,</span><span>now in a</span><span><em>pedal.</em></span></h1>
+      <p class="subline">给band-with做一个diy效果器！</p>
+    </div>
+    <div class="hero-art"><img class="physical-photo" src="physical-prototype.jpg" width="336" height="313" alt="Band-with Mini 实物外壳（原帖截图）"><svg id="hero-svg" aria-hidden="true"></svg></div>
+  </section>
+
+  <section class="block" id="inside" aria-labelledby="inside-title">
+    <h2 id="inside-title"><span class="label">01</span>拆开看看</h2>
+    <div class="stage">
+      <div class="canvas">
+        <span class="tag">125B · 1:1 mm</span>
+        <div class="views" id="views" role="group" aria-label="视角"><button type="button" data-view="A" aria-pressed="true" title="IN · USB-C 一侧">A</button><button type="button" data-view="B" aria-pressed="false" title="OUT · MIDI · 9V 一侧">B</button></div>
+        <span class="tag right" id="state-tag">VIBRATO</span>
+        <svg id="explode-svg" role="img" aria-label="Band-with Mini 分解图：控制、外壳、屏幕、电路板、底盖"></svg>
+        <div class="controls"><label id="hint" for="explode-progress">↓ 滚动：分解</label><input id="explode-progress" type="range" min="0" max="100" value="0" aria-label="组装与分解进度"></div>
+        <p class="model-note" aria-label="模型依据"><span>外壳 · 实测</span><span>孔位 · 钻孔图</span><span>内部件 · 示意布局</span></p>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span>LAYERS</span><span>5</span></div>
+        <ol class="layers" id="layers">
+          <li data-i="0"><span class="n">1</span><svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="7" fill="#4fa56b" stroke="#162e1b"/><path d="M11 11V5" stroke="#fff" stroke-width="1.6"/></svg><div><b>控制</b><div class="chips"><span>旋钮 ×4</span><span>脚踏</span><span>LED ×2</span></div></div></li>
+          <li data-i="1"><span class="n">2</span><svg viewBox="0 0 22 22"><rect x="5" y="2" width="12" height="18" rx="2" fill="#f7f5ee" stroke="#162e1b"/></svg><div><b>外壳</b><div class="chips"><span>125B</span><span>壁厚 1.8 mm</span></div></div></li>
+          <li data-i="2"><span class="n">3</span><svg viewBox="0 0 22 22"><rect x="2" y="6" width="18" height="10" fill="#000" stroke="#162e1b"/><rect x="7" y="9" width="2" height="2" fill="#fff"/><rect x="13" y="9" width="2" height="2" fill="#fff"/></svg><div><b>屏幕</b><div class="chips"><span>1.3″</span><span>128×64</span></div></div></li>
+          <li data-i="3"><span class="n">4</span><svg viewBox="0 0 22 22"><rect x="3" y="3" width="16" height="16" fill="#2f6b45" stroke="#162e1b"/><rect x="7" y="8" width="8" height="5" fill="#222"/></svg><div><b>电路板</b><div class="chips"><span>Daisy Seed3</span><span>60×94</span></div></div></li>
+          <li data-i="4"><span class="n">5</span><svg viewBox="0 0 22 22"><rect x="5" y="2" width="12" height="18" fill="#dcd8ca" stroke="#162e1b"/><circle cx="7.5" cy="4.5" r="1" fill="#162e1b"/><circle cx="14.5" cy="17.5" r="1" fill="#162e1b"/></svg><div><b>底盖</b><div class="chips"><span>螺丝 ×4</span></div></div></li>
+        </ol>
+        <dl class="props"><dt>尺寸</dt><dd>119 × 64 × 35.5</dd><dt>壁厚</dt><dd>1.8 mm</dd><dt>芯片</dt><dd>Daisy Seed3</dd><dt>控制</dt><dd>USB · MIDI</dd></dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="face" aria-labelledby="face-title">
+    <h2 id="face-title"><span class="label">02</span>面板</h2>
+    <div class="face-wrap">
+      <div class="face-canvas"><svg id="face-svg" role="img" aria-label="面板正视布局：旋钮、状态灯、屏幕、脚踏和接口"></svg></div>
+      <aside class="face-side" aria-label="屏幕状态">
+        <div class="modes">
+          <div class="panel-head"><span>MODE</span><span id="mode-name">Flanger</span></div>
+          <div class="mode-list" id="mode-list" role="group" aria-label="效果模式"></div>
+          <p class="mode-note">效果由软件切换：Band-with 用 MIDI 选效果，屏幕下面那行就是当前模式。</p>
+        </div>
+        <div class="screens" id="screens"><div class="panel-head"><span>SCREEN</span><span>6</span></div></div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="block" id="status" aria-labelledby="status-title">
+    <h2 id="status-title"><span class="label">03</span>做到哪了 <span class="chip">2026.12</span></h2>
+    <div class="progress-overview" id="progress-overview" aria-label="项目里程碑进度">
+      <div class="progress-copy"><strong id="progress-count">—</strong><span id="progress-current"></span></div>
+      <div class="progress-track" role="progressbar" aria-label="已完成里程碑" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><span id="progress-fill"></span></div>
+      <div class="progress-key"><span data-state="done" id="count-done"></span><span data-state="doing" id="count-doing"></span><span data-state="next" id="count-next"></span></div>
+    </div>
+    <ol class="steps">
+      <li class="done"><b>方案</b><i>DONE</i></li>
+      <li class="done"><b>Seed3</b><i>DONE</i></li>
+      <li class="done"><b>电路板</b><i>DONE</i></li>
+      <li class="done"><b>零件</b><i>DONE</i></li>
+      <li class="done"><b>外壳</b><i>DONE</i></li>
+      <li class="done"><b>钻孔模具</b><i>DONE</i></li>
+      <li class="done"><b>焊接</b><i>DONE</i></li>
+      <li class="done"><b>固件</b><i>DONE</i></li>
+    </ol>
+  </section>
+
+  <footer class="footer">
+    <span>Band-with Mini :)</span>
+    <p class="credits" aria-label="参考项目"><span>Credits</span><a href="https://docs.daisy.audio/hardware/Seed3/">Daisy Seed3</a><a href="https://github.com/bkshepherd/DaisySeedProjects/tree/main/Hardware/GuitarPedal125b">GuitarPedal125b</a><a href="https://github.com/bkshepherd/DaisySeedProjects/tree/main/Software/GuitarPedal">GuitarPedal firmware</a></p>
+    <a href="https://github.com/BUBBLE-WELL">GitHub</a>
+  </footer>
+</main>
+
+<script>
+(() => {
+  // Real Band-with screen faces from Figma (band-with-logo, sheet 4), as [col, row, w, h] cells on the 128 x 64 screen.
+  const FACES = {"VIBRATO":[[12,2,6,1],[116,2,6,1],[11,3,7,1],[116,3,7,1],[10,4,8,1],[38,4,6,1],[90,4,7,1],[116,4,8,1],[9,5,6,1],[38,5,10,1],[86,5,11,1],[119,5,6,1],[8,6,6,1],[38,6,14,1],[82,6,15,1],[120,6,6,1],[8,7,4,1],[42,7,11,1],[82,7,10,1],[122,7,4,1],[7,8,4,1],[46,8,7,1],[82,8,6,1],[123,8,4,1],[7,9,4,1],[50,9,3,1],[82,9,3,1],[123,9,4,1],[7,10,3,1],[124,10,3,1],[6,11,4,1],[124,11,4,1],[6,12,4,1],[124,12,4,1],[6,13,3,1],[42,13,7,1],[86,13,7,1],[125,13,3,1],[6,14,3,1],[42,14,7,1],[86,14,7,1],[125,14,3,1],[6,15,3,1],[41,15,9,1],[85,15,9,1],[125,15,3,1],[6,16,3,1],[41,16,9,1],[85,16,9,1],[125,16,3,1],[6,17,3,1],[41,17,9,1],[85,17,9,1],[125,17,3,1],[6,18,3,1],[41,18,9,1],[85,18,9,1],[125,18,3,1],[6,19,3,1],[41,19,9,1],[85,19,9,1],[125,19,3,1],[6,20,3,1],[42,20,7,1],[86,20,7,1],[125,20,3,1],[6,21,3,1],[42,21,7,1],[86,21,7,1],[125,21,3,1],[6,22,3,1],[125,22,3,1],[6,23,4,1],[58,23,3,1],[73,23,4,1],[124,23,4,1],[6,24,4,1],[58,24,3,1],[73,24,4,1],[124,24,4,1],[7,25,3,1],[58,25,3,1],[73,25,4,1],[124,25,3,1],[7,26,4,1],[58,26,4,1],[72,26,4,1],[123,26,4,1],[7,27,4,1],[58,27,5,1],[71,27,5,1],[123,27,4,1],[8,28,4,1],[58,28,6,1],[70,28,6,1],[122,28,4,1],[8,29,6,1],[59,29,16,1],[120,29,6,1],[9,30,6,1],[60,30,14,1],[119,30,6,1],[10,31,8,1],[62,31,11,1],[116,31,8,1],[11,32,8,1],[66,32,3,1],[115,32,8,1],[12,33,7,1],[115,33,7,1],[16,34,3,1],[115,34,3,1]],"FOLLOW":[[12,2,6,1],[116,2,6,1],[11,3,7,1],[116,3,7,1],[10,4,8,1],[36,4,5,1],[93,4,6,1],[116,4,8,1],[9,5,6,1],[36,5,8,1],[90,5,9,1],[119,5,6,1],[8,6,6,1],[36,6,11,1],[87,6,12,1],[120,6,6,1],[8,7,4,1],[39,7,11,1],[84,7,11,1],[122,7,4,1],[7,8,4,1],[42,8,9,1],[84,8,9,1],[123,8,4,1],[7,9,4,1],[45,9,6,1],[84,9,5,1],[123,9,4,1],[7,10,3,1],[48,10,3,1],[84,10,3,1],[124,10,3,1],[6,11,4,1],[124,11,4,1],[6,12,4,1],[124,12,4,1],[6,13,3,1],[125,13,3,1],[6,14,3,1],[125,14,3,1],[6,15,3,1],[42,15,7,1],[86,15,7,1],[125,15,3,1],[6,16,3,1],[42,16,7,1],[86,16,7,1],[125,16,3,1],[6,17,3,1],[42,17,7,1],[86,17,7,1],[125,17,3,1],[6,18,3,1],[42,18,7,1],[86,18,7,1],[125,18,3,1],[6,19,3,1],[42,19,7,1],[86,19,7,1],[125,19,3,1],[6,20,3,1],[42,20,7,1],[86,20,7,1],[125,20,3,1],[6,21,3,1],[42,21,7,1],[86,21,7,1],[125,21,3,1],[6,22,3,1],[125,22,3,1],[6,23,4,1],[124,23,4,1],[6,24,4,1],[124,24,4,1],[7,25,3,1],[59,25,3,1],[72,25,4,1],[124,25,3,1],[7,26,4,1],[59,26,3,1],[72,26,4,1],[123,26,4,1],[7,27,4,1],[59,27,4,1],[71,27,5,1],[123,27,4,1],[8,28,4,1],[59,28,5,1],[70,28,5,1],[122,28,4,1],[8,29,6,1],[59,29,16,1],[120,29,6,1],[9,30,6,1],[60,30,14,1],[119,30,6,1],[10,31,8,1],[62,31,10,1],[116,31,8,1],[11,32,8,1],[66,32,3,1],[115,32,8,1],[12,33,7,1],[115,33,7,1],[16,34,3,1],[115,34,3,1]],"LISTEN":[[12,2,6,1],[116,2,6,1],[11,3,7,1],[116,3,7,1],[10,4,8,1],[116,4,8,1],[9,5,6,1],[119,5,6,1],[8,6,6,1],[120,6,6,1],[8,7,4,1],[122,7,4,1],[7,8,4,1],[123,8,4,1],[7,9,4,1],[123,9,4,1],[7,10,3,1],[124,10,3,1],[6,11,4,1],[124,11,4,1],[6,12,4,1],[124,12,4,1],[6,13,3,1],[40,13,7,1],[88,13,7,1],[125,13,3,1],[6,14,3,1],[40,14,7,1],[88,14,7,1],[125,14,3,1],[6,15,3,1],[40,15,7,1],[88,15,7,1],[125,15,3,1],[6,16,3,1],[40,16,7,1],[88,16,7,1],[125,16,3,1],[6,17,3,1],[40,17,7,1],[88,17,7,1],[125,17,3,1],[6,18,3,1],[40,18,7,1],[88,18,7,1],[125,18,3,1],[6,19,3,1],[40,19,7,1],[88,19,7,1],[125,19,3,1],[6,20,3,1],[125,20,3,1],[6,21,3,1],[125,21,3,1],[6,22,3,1],[125,22,3,1],[6,23,4,1],[124,23,4,1],[6,24,4,1],[124,24,4,1],[7,25,3,1],[124,25,3,1],[7,26,4,1],[123,26,4,1],[7,27,4,1],[123,27,4,1],[8,28,4,1],[122,28,4,1],[8,29,6,1],[57,29,21,1],[120,29,6,1],[9,30,6,1],[57,30,21,1],[119,30,6,1],[10,31,8,1],[57,31,21,1],[116,31,8,1],[11,32,8,1],[115,32,8,1],[12,33,7,1],[115,33,7,1],[16,34,3,1],[115,34,3,1]],"REST":[[12,2,6,1],[116,2,6,1],[11,3,7,1],[116,3,7,1],[10,4,8,1],[116,4,8,1],[9,5,6,1],[119,5,6,1],[8,6,6,1],[120,6,6,1],[8,7,4,1],[122,7,4,1],[7,8,4,1],[123,8,4,1],[7,9,4,1],[123,9,4,1],[7,10,3,1],[35,10,3,1],[50,10,4,1],[81,10,3,1],[96,10,4,1],[124,10,3,1],[6,11,4,1],[35,11,3,1],[50,11,4,1],[81,11,3,1],[96,11,4,1],[124,11,4,1],[6,12,4,1],[35,12,4,1],[49,12,5,1],[81,12,4,1],[95,12,5,1],[124,12,4,1],[6,13,3,1],[35,13,6,1],[47,13,6,1],[81,13,6,1],[93,13,6,1],[125,13,3,1],[6,14,3,1],[35,14,18,1],[81,14,18,1],[125,14,3,1],[6,15,3,1],[36,15,16,1],[82,15,16,1],[125,15,3,1],[6,16,3,1],[38,16,12,1],[84,16,12,1],[125,16,3,1],[6,17,3,1],[43,17,3,1],[89,17,3,1],[125,17,3,1],[6,18,3,1],[125,18,3,1],[6,19,3,1],[125,19,3,1],[6,20,3,1],[125,20,3,1],[6,21,3,1],[125,21,3,1],[6,22,3,1],[125,22,3,1],[6,23,4,1],[124,23,4,1],[6,24,4,1],[124,24,4,1],[7,25,3,1],[56,25,3,1],[75,25,4,1],[124,25,3,1],[7,26,4,1],[56,26,3,1],[75,26,4,1],[123,26,4,1],[7,27,4,1],[56,27,4,1],[74,27,5,1],[123,27,4,1],[8,28,4,1],[56,28,6,1],[72,28,6,1],[122,28,4,1],[8,29,6,1],[57,29,20,1],[120,29,6,1],[9,30,6,1],[58,30,18,1],[119,30,6,1],[10,31,8,1],[60,31,14,1],[116,31,8,1],[11,32,8,1],[66,32,3,1],[115,32,8,1],[12,33,7,1],[115,33,7,1],[16,34,3,1],[115,34,3,1]],"OFFLINE":[[12,2,6,1],[116,2,6,1],[11,3,7,1],[116,3,7,1],[10,4,8,1],[116,4,8,1],[9,5,6,1],[119,5,6,1],[8,6,6,1],[120,6,6,1],[8,7,4,1],[122,7,4,1],[7,8,4,1],[123,8,4,1],[7,9,4,1],[123,9,4,1],[7,10,3,1],[124,10,3,1],[6,11,4,1],[124,11,4,1],[6,12,4,1],[124,12,4,1],[6,13,3,1],[125,13,3,1],[6,14,3,1],[125,14,3,1],[6,15,3,1],[38,15,7,1],[90,15,7,1],[125,15,3,1],[6,16,3,1],[38,16,7,1],[90,16,7,1],[125,16,3,1],[6,17,3,1],[38,17,7,1],[53,17,29,1],[90,17,7,1],[125,17,3,1],[6,18,3,1],[38,18,7,1],[53,18,29,1],[90,18,7,1],[125,18,3,1],[6,19,3,1],[38,19,7,1],[53,19,29,1],[90,19,7,1],[125,19,3,1],[6,20,3,1],[38,20,7,1],[90,20,7,1],[125,20,3,1],[6,21,3,1],[38,21,7,1],[90,21,7,1],[125,21,3,1],[6,22,3,1],[125,22,3,1],[6,23,4,1],[124,23,4,1],[6,24,4,1],[124,24,4,1],[7,25,3,1],[124,25,3,1],[7,26,4,1],[123,26,4,1],[7,27,4,1],[123,27,4,1],[8,28,4,1],[122,28,4,1],[8,29,6,1],[120,29,6,1],[9,30,6,1],[119,30,6,1],[10,31,8,1],[116,31,8,1],[11,32,8,1],[115,32,8,1],[12,33,7,1],[115,33,7,1],[16,34,3,1],[115,34,3,1]],"PANIC":[[12,2,6,1],[116,2,6,1],[11,3,7,1],[116,3,7,1],[10,4,8,1],[116,4,8,1],[9,5,6,1],[119,5,6,1],[8,6,6,1],[120,6,6,1],[8,7,4,1],[122,7,4,1],[7,8,4,1],[35,8,3,1],[48,8,4,1],[83,8,3,1],[96,8,4,1],[123,8,4,1],[7,9,4,1],[35,9,4,1],[47,9,5,1],[83,9,4,1],[95,9,5,1],[123,9,4,1],[7,10,3,1],[35,10,5,1],[46,10,6,1],[83,10,5,1],[94,10,6,1],[124,10,3,1],[6,11,4,1],[36,11,5,1],[45,11,5,1],[84,11,5,1],[93,11,5,1],[124,11,4,1],[6,12,4,1],[37,12,5,1],[44,12,5,1],[85,12,5,1],[92,12,5,1],[124,12,4,1],[6,13,3,1],[38,13,10,1],[86,13,10,1],[125,13,3,1],[6,14,3,1],[39,14,8,1],[87,14,8,1],[125,14,3,1],[6,15,3,1],[40,15,6,1],[88,15,6,1],[125,15,3,1],[6,16,3,1],[40,16,6,1],[88,16,6,1],[125,16,3,1],[6,17,3,1],[39,17,8,1],[87,17,8,1],[125,17,3,1],[6,18,3,1],[38,18,10,1],[86,18,10,1],[125,18,3,1],[6,19,3,1],[37,19,5,1],[44,19,5,1],[85,19,5,1],[92,19,5,1],[125,19,3,1],[6,20,3,1],[36,20,5,1],[45,20,5,1],[84,20,5,1],[93,20,5,1],[125,20,3,1],[6,21,3,1],[35,21,5,1],[46,21,5,1],[83,21,5,1],[94,21,5,1],[125,21,3,1],[6,22,3,1],[35,22,4,1],[47,22,5,1],[83,22,4,1],[95,22,5,1],[125,22,3,1],[6,23,4,1],[35,23,3,1],[48,23,4,1],[83,23,3,1],[96,23,4,1],[124,23,4,1],[6,24,4,1],[35,24,3,1],[49,24,3,1],[83,24,3,1],[97,24,3,1],[124,24,4,1],[7,25,3,1],[124,25,3,1],[7,26,4,1],[123,26,4,1],[7,27,4,1],[123,27,4,1],[8,28,4,1],[122,28,4,1],[8,29,6,1],[120,29,6,1],[9,30,6,1],[57,30,21,1],[119,30,6,1],[10,31,8,1],[57,31,21,1],[116,31,8,1],[11,32,8,1],[57,32,21,1],[115,32,8,1],[12,33,7,1],[115,33,7,1],[16,34,3,1],[115,34,3,1]]};
+  const NAMES = Object.keys(FACES);
+  // Effect modes already in the GuitarPedal firmware; software picks one over MIDI Program Change.
+  const MODES = [['FLG', 'Flanger'], ['PHS', 'Phaser'], ['CHO', 'Chorus'], ['DLY', 'Delay'], ['RVB', 'Reverb'], ['TRM', 'Tremolo']];
+  // Mode code under the face, 5x7 pixel font at 2x, centred.
+  const GLYPH = {
+    F: ['11111', '10000', '10000', '11110', '10000', '10000', '10000'], L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
+    G: ['01110', '10001', '10000', '10111', '10001', '10001', '01110'], P: ['11110', '10001', '10001', '11110', '10000', '10000', '10000'],
+    H: ['10001', '10001', '10001', '11111', '10001', '10001', '10001'], S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
+    C: ['01110', '10001', '10000', '10000', '10000', '10001', '01110'], O: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
+    D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'], Y: ['10001', '10001', '01010', '00100', '00100', '00100', '00100'],
+    R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'], V: ['10001', '10001', '10001', '10001', '10001', '01010', '00100'],
+    B: ['11110', '10001', '10001', '11110', '10001', '10001', '11110'], T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
+    M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001']
+  };
+  const modeText = code => {
+    const out = [];
+    code.split('').forEach((ch, k) => GLYPH[ch].forEach((row, j) => [...row].forEach((b, i) => { if (b === '1') out.push([45 + k * 14 + i * 2, 44 + j * 2, 2, 2]); })));
+    return out;
+  };
+  // Pedal state shared by every view: power (footswitch), mode (software), face (Agent state).
+  let power = true, mode = 0;
+  const cells = name => power ? FACES[name].concat(modeText(MODES[mode][0])) : [];
+  const ledOn = () => power ? '#7ee08f' : '#3b4a3f';
+
+  // Isometric projection, units in mm. x = across (64), y = along (119, y=0 is the MIDI end), z = up.
+  const C = Math.cos(Math.PI / 6);
+  // Two views. A looks from the USB / audio IN corner; B is turned 180° about the vertical axis and looks
+  // from the audio OUT / MIDI corner. Every helper below picks the faces that point at the current viewer.
+  let VB = false;
+  const P = (x, y, z) => VB ? [((64 - x) - (119 - y)) * C, ((64 - x) + (119 - y)) * 0.5 - z] : [(x - y) * C, (x + y) * 0.5 - z];
+  const f2 = v => v.toFixed(2);
+  const pts = a => a.map(p => f2(p[0]) + ',' + f2(p[1])).join(' ');
+  const poly = (a, fill) => `<polygon points="${pts(a)}" fill="${fill}"/>`;
+  const K = 1.2247, Q = 0.7071;
+
+  const col = {
+    ink: '#162e1b', box: ['url(#mini-shell-top)', 'url(#mini-shell-right)', 'url(#mini-shell-front)'], lid: ['#dcd8ca', '#cbc6b5', '#bbb6a4'],
+    pcb: ['#2f6b45', '#22523a', '#1a412d'], seed: ['#262a27', '#1a1d1b', '#121412'], scr: ['#2b3a4a', '#1f2c39', '#17212b'],
+    knob: ['#4fa56b', '#3c8a55', '#2c6b41'], metal: ['#dfe2dc', '#b8bcb5', '#9ea29b'], chrome: ['#f4f5f2', '#c9ccc6', '#a9ada6'],
+    thread: ['#a7aba4', '#8d918a', '#7a7e77'], jack: ['#3a3d3a', '#2c2f2c', '#202220'], led: '#7ee08f', hole: '#26302a'
+  };
+
+  function box(x0, y0, z0, w, l, h, c) {
+    const zt = z0 + h, fx = VB ? x0 : x0 + w, fy = VB ? y0 : y0 + l;
+    return poly([P(fx, y0, zt), P(fx, y0 + l, zt), P(fx, y0 + l, z0), P(fx, y0, z0)], c[1]) +
+      poly([P(x0, fy, zt), P(x0 + w, fy, zt), P(x0 + w, fy, z0), P(x0, fy, z0)], c[2]) +
+      poly([P(x0, y0, zt), P(x0 + w, y0, zt), P(x0 + w, y0 + l, zt), P(x0, y0 + l, zt)], c[0]);
+  }
+  // Shell with a real window. Paint back to front, as the eye sees it through the hole:
+  // 1) the far inside walls of the hollow box (x = W and y = W planes), 2) the screen if it is still inside,
+  // 3) the two cut faces of the window you can see from this view (far edge y0 and left edge x0; the near
+  // edges x1 / y1 face away from the viewer and are hidden), 4) the outer walls, 5) the top with the hole.
+  // Every drilled hole is a real opening: the face is cut with even-odd, and the visible part of the
+  // 1.8 mm bore is the outer outline XOR the inner outline (the rest of that XOR is hidden under the face).
+  function shellWithScreenOpening(z0, screenInside, outside) {
+    const W = 1.8, zt = z0 + 35, innerTop = zt - W, c = col.box;
+    const x0 = scrC[0] - 15.5, x1 = scrC[0] + 15.5;
+    const y0 = scrC[1] - 8.25, y1 = scrC[1] + 8.25;
+    const pathLoop = points => 'M' + points.map(p => f2(p[0]) + ',' + f2(p[1])).join(' L') + ' Z';
+    const N = 28, circ = (fn, r) => [...Array(N)].map((_, k) => fn(r * Math.cos(k / N * 2 * Math.PI), r * Math.sin(k / N * 2 * Math.PI)));
+    // panel holes (z plane) and right-wall holes (x = 64 plane), each as [outer loop, inner loop]
+    const top = [...pots.map(([x, y]) => [x, y, 4.5]), ...leds.map(([x, y]) => [x, y, 3]), [fsw[0], fsw[1], 6.25]]
+      .map(([x, y, r]) => [circ((a, b) => P(x + a, y + b, zt), r), circ((a, b) => P(x + a, y + b, innerTop), r)]);
+    // Wall holes from the drill plan, depth from the panel surface: x wall (side) and y wall (end).
+    const d = dep => z0 + 35 - dep;
+    const xHoles = xw => xw === 64
+      ? [{ y: 87.1, z: d(22.7), r: 6.5 }, { usb: true }]   // right: audio IN, USB-C slot 13 x 7
+      : [{ y: 87.1, z: d(22.7), r: 6.5 }];                  // left: audio OUT
+    const yHoles = yw => yw === 0
+      ? [{ x: 11.75, z: d(17.1), r: 3.5 }, { x: 43.76, z: d(20.8), r: 4 }, { x: 52.25, z: d(17.1), r: 3.5 }]   // MIDI OUT, 9V, MIDI IN
+      : [];                                                   // footswitch end: none
+    const uy0 = 55.2, uy1 = 68.2, uz0 = z0 + 5.2, uz1 = z0 + 12.2;
+    const onX = (xw, h) => h.usb ? [P(xw, uy0, uz1), P(xw, uy1, uz1), P(xw, uy1, uz0), P(xw, uy0, uz0)] : circ((a, b) => P(xw, h.y + a, h.z + b), h.r);
+    const onY = (yw, h) => circ((a, b) => P(h.x + a, yw, h.z + b), h.r);
+    // Visible outer walls, their inner planes, and the visible far inner walls of the cavity.
+    const xw = VB ? 0 : 64, xi = VB ? W : 64 - W, yw = VB ? 0 : 119, yi = VB ? W : 119 - W;
+    const fxw = VB ? 64 - W : W, fyw = VB ? 119 - W : W;
+    const side = [...xHoles(xw).map(h => [onX(xw, h), onX(xi, h)]), ...yHoles(yw).map(h => [onY(yw, h), onY(yi, h)])];
+    const bore = (holes, fill) => holes.map(([o, i]) => `<path d="${pathLoop(o)} ${pathLoop(i)}" fill="${fill}" fill-rule="evenodd"/>`).join('');
+    const rim = `<path d="${pathLoop([P(0, 0, zt), P(64, 0, zt), P(64, 119, zt), P(0, 119, zt)])} ${pathLoop([P(x0, y0, zt), P(x1, y0, zt), P(x1, y1, zt), P(x0, y1, zt)])} ${top.map(h => pathLoop(h[0])).join(' ')}" fill="${c[0]}" fill-rule="evenodd"/>`;
+    const wallX = `<path d="${pathLoop([P(xw, 0, zt), P(xw, 119, zt), P(xw, 119, z0), P(xw, 0, z0)])} ${xHoles(xw).map(h => pathLoop(onX(xw, h))).join(' ')}" fill="${c[1]}" fill-rule="evenodd"/>`;
+    const wallY = `<path d="${pathLoop([P(0, yw, zt), P(64, yw, zt), P(64, yw, z0), P(0, yw, z0)])} ${yHoles(yw).map(h => pathLoop(onY(yw, h))).join(' ')}" fill="${c[2]}" fill-rule="evenodd"/>`;
+    const wy = VB ? y1 : y0, wx = VB ? x1 : x0;   // window cut faces that face the viewer
+    return `<g stroke="none">` +
+      poly([P(fxw, W, innerTop), P(fxw, 119 - W, innerTop), P(fxw, 119 - W, z0), P(fxw, W, z0)], '#b9b2a2') +
+      poly([P(W, fyw, innerTop), P(64 - W, fyw, innerTop), P(64 - W, fyw, z0), P(W, fyw, z0)], '#c8c1b1') + '</g>' +
+      (screenInside || '') +
+      poly([P(x0, wy, zt), P(x1, wy, zt), P(x1, wy, innerTop), P(x0, wy, innerTop)], '#d8d1c1') +
+      poly([P(wx, y0, zt), P(wx, y1, zt), P(wx, y1, innerTop), P(wx, y0, innerTop)], '#c4bdad') +
+      bore(top, '#cfc8b8') + bore(side, '#bfb8a8') +
+      wallX + wallY + rim + (outside || '');
+  }
+  const quad = (x0, y0, w, l, z, fill) => poly([P(x0, y0, z), P(x0 + w, y0, z), P(x0 + w, y0 + l, z), P(x0, y0 + l, z)], fill);
+  function ell(cx, cy, z, r, fill) { const [x, y] = P(cx, cy, z); return `<ellipse cx="${f2(x)}" cy="${f2(y)}" rx="${f2(K * r)}" ry="${f2(Q * r)}" fill="${fill}"/>`; }
+  function cyl(cx, cy, z0, r, h, c, marker) {
+    const [bx, by] = P(cx, cy, z0), [tx, ty] = P(cx, cy, z0 + h), rx = K * r, ry = Q * r;
+    let s = `<path d="M${f2(bx - rx)} ${f2(by)} L${f2(tx - rx)} ${f2(ty)} L${f2(tx + rx)} ${f2(ty)} L${f2(bx + rx)} ${f2(by)} A${f2(rx)} ${f2(ry)} 0 0 1 ${f2(bx - rx)} ${f2(by)}Z" fill="${c[1]}"/>` + ell(cx, cy, z0 + h, r, c[0]);
+    if (marker) { const a = P(cx, cy, z0 + h), b = P(cx - r * .55, cy - r * .55, z0 + h); s += `<line x1="${f2(a[0])}" y1="${f2(a[1])}" x2="${f2(b[0])}" y2="${f2(b[1])}" stroke="#fff" stroke-width=".9" stroke-linecap="round"/>`; }
+    return s;
+  }
+  function hexPrism(cx, cy, z0, r, h, c) {
+    const v = [...Array(6)].map((_, k) => { const a = (k * 60 + 30) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+    let s = '';
+    for (let k = 0; k < 6; k++) {
+      const m = (k * 60 + 60) * Math.PI / 180, a = v[k], b = v[(k + 1) % 6];
+      const sg = VB ? -1 : 1;
+      if (sg * (Math.cos(m) + Math.sin(m)) <= 0) continue;
+      s += poly([P(a[0], a[1], z0 + h), P(b[0], b[1], z0 + h), P(b[0], b[1], z0), P(a[0], a[1], z0)], sg * Math.cos(m) > sg * Math.sin(m) ? c[1] : c[2]);
+    }
+    return s + poly(v.map(p => P(p[0], p[1], z0 + h)), c[0]);
+  }
+  // Stomp switch: hex nut, threaded bushing, small chrome plunger. Clearly not a knob.
+  function footswitch(cx, cy, z) {
+    return hexPrism(cx, cy, z, 7.6, 2.4, col.metal) + cyl(cx, cy, z + 2.4, 4.6, 3.2, col.thread) +
+      cyl(cx, cy, z + 5.6, 3.1, 3.6, col.chrome) + ell(cx - .6, cy - .6, z + 9.2, 1.2, '#ffffff');
+  }
+  // M3 x 8 pan-head screw, inserted from under the cover: head below, shaft pointing up into the corner post.
+  // Seen from above you get the shaft tip and the flat top of the head; the drive recess is on the hidden
+  // underside, so it is not drawn. Paint order: head first, then the shaft standing on it.
+  function screw(cx, cy, underside, explode) {
+    const headH = 1.8, headTop = underside - 18 * explode, headBottom = headTop - headH, r = 1.5, len = 8;
+    let s = cyl(cx, cy, headBottom, 2.8, headH, col.chrome) + cyl(cx, cy, headTop, r, len, col.thread);
+    // thread hint: front half-arcs along the shaft
+    for (let k = 1.4; k < len - .4; k += 1.2) {
+      const [x, y] = P(cx, cy, headTop + k), rx = K * r, ry = Q * r;
+      s += `<path d="M${f2(x - rx)} ${f2(y)} A${f2(rx)} ${f2(ry)} 0 0 0 ${f2(x + rx)} ${f2(y)}" fill="none" stroke="#6f736c" stroke-width=".25"/>`;
+    }
+    return s;
+  }
+  // Round part lying along x (jack barrel): hull of both end circles, then the +x end face (the one we see).
+  function hull(p) {
+    p = p.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], up = [];
+    for (const q of p) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+    for (const q of p.slice().reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+    return lo.slice(0, -1).concat(up.slice(0, -1));
+  }
+  function cylX(xa, xb, cy, cz, r, c, holeR) {
+    const ring = (x, rr) => [...Array(24)].map((_, k) => P(x, cy + rr * Math.cos(k / 24 * 2 * Math.PI), cz + rr * Math.sin(k / 24 * 2 * Math.PI)));
+    const xe = VB ? xa : xb, out = VB ? -.01 : .01;   // the end that faces the viewer
+    return poly(hull(ring(xa, r).concat(ring(xb, r))), c[1]) + poly(ring(xe, r), c[0]) + (holeR ? poly(ring(xe + out, holeR), '#1a1d1b') : '');
+  }
+  // Opening on the -y face of a jack (MIDI / 9V point at the MIDI end); only that face is visible in view B.
+  function yOpening(cx, y, cz, r, pin) {
+    if (!VB) return '';
+    const ring = rr => [...Array(20)].map((_, k) => P(cx + rr * Math.cos(k / 20 * 2 * Math.PI), y - .01, cz + rr * Math.sin(k / 20 * 2 * Math.PI)));
+    return poly(ring(r), '#111311') + (pin ? poly(ring(pin), col.metal[1]) : '');
+  }
+  function wallHole(x, cy, cz, r, fill) {
+    const a = []; for (let i = 0; i < 20; i++) { const t = i / 20 * Math.PI * 2; a.push(P(x, cy + r * Math.cos(t), cz + r * Math.sin(t))); }
+    return poly(a, fill);
+  }
+  // Screen pixels on a flat iso patch: active area w x h mm centred at (cx, cy), top row toward the MIDI end.
+  function screenIso(cx, cy, z, w, h, name) {
+    const sx = w / 128, sy = h / 64, x0 = cx - w / 2, y0 = cy - h / 2;
+    return `<g stroke="none">` + cells(name).map(([i, j, cw, ch]) => quad(x0 + i * sx, y0 + j * sy, cw * sx, ch * sy, z, '#fff')).join('') + '</g>';
+  }
+  const sorted = items => items.sort((a, b) => VB ? b.d - a.d : a.d - b.d).map(i => i.s).join('');
+
+  const X = v => 32 + v;
+  const pots = [[X(-20), 23.1, 6.5], [X(0), 23.1, 6.5], [X(20), 23.1, 6.5], [X(0), 47.1, 5.4]];
+  const leds = [[X(-21.5), 42], [X(21.5), 42]];
+  const fsw = [X(0), 105];
+  const scrC = [X(0), 74.8];
+
+  function layers(t, faceName) {
+    // Screen module is 3 mm tall (PCB 1.6 + glass 1.4); assembled, its glass sits just under the 1.8 mm panel.
+    const zLid = -2 - 30 * t, zPcb = 20.4 - 5 * t, zScr = 30.2 + 18 * t, zBody = 92 * t, zTop = 35 + 122 * t;
+    const L = [];
+    let it = pots.map(([x, y, r], i) => ({ d: x + y, s: cyl(x, y, zTop, r, i < 3 ? 12 : 10, col.knob, true) }));
+    it.push({ d: fsw[0] + fsw[1], s: footswitch(fsw[0], fsw[1], zTop) });
+    leds.forEach(([x, y]) => it.push({ d: x + y, s: cyl(x, y, zTop, 2.6, 1.6, col.metal) + ell(x, y, zTop + 1.6, 1.6, ledOn()) }));
+    L.push({ s: sorted(it), a: VB ? P(fsw[0] - 5, fsw[1] + 5, zTop + 8) : P(X(20) + 6.5, 23.1 - 6.5, zTop + 12) });
+
+    const screenModule = () => box(scrC[0] - 17.8, scrC[1] - 16.5, zScr, 35.6, 33, 1.6, col.scr) +
+      box(scrC[0] - 15.5, scrC[1] - 9.5, zScr + 1.6, 31, 19, 1.4, ['#000', '#08100b', '#050906']) +
+      screenIso(scrC[0], scrC[1], zScr + 3.01, 29.4, 14.7, faceName);
+    // Board A. Panel side (up): pots and LEDs. Lid side (down): Seed3 on its sockets and every connector.
+    // Positions from the JLC CPL (iso x = 174 - board x, iso y = board y - 37.9); sizes from the part drawings.
+    const zb = zPcb + 1.6, zP = zPcb;
+    // NMJ6HCD2: body against the inner wall, threaded nose 4.7 mm long (the drill plan's panel limit) through
+    // the 1.8 mm wall, a 2 mm nut outside, and the nose tip just past the nut. Pieces run from -x to +x.
+    const nz = zP - 8.14;
+    const jackPieces = side => side === 'IN'
+      ? [box(41.2, 78, zP - 15.67, 21, 18.2, 15.67, col.jack), cylX(62.2, 64, 87.1, nz, 5.7, col.metal),
+         cylX(64, 66, 87.1, nz, 7.5, col.chrome), cylX(66, 66.9, 87.1, nz, 5.7, col.metal, 3.2)]
+      : [cylX(-2.9, -2, 87.1, nz, 5.7, col.metal, 3.2), cylX(-2, 0, 87.1, nz, 7.5, col.chrome),
+         cylX(0, 1.8, 87.1, nz, 5.7, col.metal), box(1.8, 78, zP - 15.67, 21, 18.2, 15.67, col.jack)];
+    // The parts outside the wall (nut and nose tip) of the jack on the visible side, painted after the wall.
+    const jackOutside = () => VB ? [jackPieces('OUT')[1], jackPieces('OUT')[0]].join('') : jackPieces('IN').slice(2).join('');
+    const pcbLayer = () => {
+      const under = [];
+      // Seed3 on two 1x20 sockets (KH-2.54FH-1X20P-H8.5, rows y 54.1 / 69.4), board 51 x 18 below them,
+      // USB-C on the far side of the Seed, centre 11.7 mm below our board, protruding 1.55 mm past the Seed end.
+      under.push({ d: 90, s: box(11.5, 52.85, zP - 8.5, 48.3, 2.5, 8.5, col.jack) + box(11.5, 68.15, zP - 8.5, 48.3, 2.5, 8.5, col.jack) });
+      under.push({ d: 92, s: box(25, 56.7, zP - 11.3, 10, 10, 1.2, col.jack) + box(10.1, 52.7, zP - 10.1, 51, 18, 1.6, col.seed) +
+        box(55.3, 57.53, zP - 13.35, 7.35, 8.34, 3.25, col.metal) +
+        (VB ? '' : poly([P(62.66, 58.6, zP - 10.9), P(62.66, 64.8, zP - 10.9), P(62.66, 64.8, zP - 12.5), P(62.66, 58.6, zP - 12.5)], '#1a1d1b')) });
+      // Neutrik NMJ6HCD2 audio jacks: body 23.5 x 18.2 x 15.7, barrel centre 8.14 below the board, Ø11.4 nose.
+      // Pieces ordered from -x to +x; painted in that order in view A and reversed in view B.
+      const ordered = p => (VB ? p.slice().reverse() : p).join('');
+      under.push({ d: 50 + 87, s: ordered(jackPieces('IN')) });    // J2 IN
+      under.push({ d: 14 + 87, s: ordered(jackPieces('OUT')) });   // J4 OUT
+      // DC-005-20A 9V: 9 x 11 x 14.1, opening centre 6.2 below the board, toward the MIDI end.
+      // PJ-320A MIDI: 6.2 wide, 12.2 long, ~5 tall, opening centre 2.5 below the board.
+      under.push({ d: 44 + 8, s: box(39.26, 1.5, zP - 11, 9, 14.1, 11, col.jack) + yOpening(43.76, 1.5, zP - 6.2, 3.2, 1) });   // J1 9V
+      under.push({ d: 52 + 7, s: box(49.15, 1, zP - 5, 6.2, 12.2, 5, col.jack) + yOpening(52.25, 1, zP - 2.5, 1.8) });         // J3 MIDI IN
+      under.push({ d: 12 + 7, s: box(8.65, 1, zP - 5, 6.2, 12.2, 5, col.jack) + yOpening(11.75, 1, zP - 2.5, 1.8) });          // J5 MIDI OUT
+      const top = [];
+      pots.forEach(([x, y]) => top.push({ d: x + y, s: box(x - 4.75, y - 4.75, zb, 9.5, 9.5, 6, col.jack) + cyl(x, y, zb + 6, 3.5, 4, col.metal) + cyl(x, y, zb + 10, 3, 6, col.metal) }));
+      leds.forEach(([x, y]) => top.push({ d: x + y, s: cyl(x, y, zb, 1.5, 7, ['#9ef0ab', '#5cc06e']) }));
+      return sorted(under) + box(2, 3, zPcb, 60, 94, 1.6, col.pcb) + sorted(top);
+    };
+    // Anything still inside the shell is painted inside the cavity, so the window and holes show it.
+    const pcbIn = zb + 16 > zBody;
+    const inside = (pcbIn ? pcbLayer() : '') + (zScr + 3 > zBody ? screenModule() : '');
+    let s = shellWithScreenOpening(zBody, inside, pcbIn ? jackOutside() : '');
+    L.push({ s, a: VB ? P(0, 119, zBody + 35) : P(64, 0, zBody + 35) });
+
+    s = screenModule();
+    L.push({ s, a: VB ? P(scrC[0] - 17.8, scrC[1] + 16.5, zScr + 1.6) : P(scrC[0] + 17.8, scrC[1] - 16.5, zScr + 1.6) });
+
+    L.push({ s: pcbLayer(), a: VB ? P(2, 97, zb) : P(62, 3, zb) });
+
+    // The confirmed 125B bottom STEP has a 64 x 119.5 mm cover and 4.75 mm edge offsets.
+    const fasteners = [[4.75, 4.75], [59.25, 4.75], [4.75, 114.75], [59.25, 114.75]];
+    s = fasteners.map(([x, y]) => screw(x, y, zLid, t)).join('') + box(0, 0, zLid, 64, 119.5, 2, col.lid);
+    fasteners.forEach(([x, y]) => { s += ell(x, y, zLid + 2, 1.95, col.hole); });
+    L.push({ s, a: VB ? P(0, 119.5, zLid + 2) : P(64, 0, zLid + 2) });
+    return L;
+  }
+
+  function render(svg, t, faceName, badges, view) {
+    VB = view === 'B';
+    const L = layers(t, faceName);
+    let out = `<defs><linearGradient id="mini-shell-top" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#fffef9"/><stop offset="1" stop-color="#eee9dc"/></linearGradient><linearGradient id="mini-shell-right" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#f0ecdf"/><stop offset="1" stop-color="#d8d1c2"/></linearGradient><linearGradient id="mini-shell-front" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#eae4d6"/><stop offset="1" stop-color="#d0c8b8"/></linearGradient></defs>` +
+      `<g stroke="${col.ink}" stroke-width=".35" stroke-linejoin="round">`;
+    [4, 3, 2, 1, 0].forEach(i => out += `<g class="layer" data-i="${i}">${L[i].s}</g>`);
+    out += '</g>';
+    if (badges) {
+      const o = Math.max(0, Math.min(1, (t - .55) / .35));
+      const ys = []; L.forEach((l, i) => ys[i] = i ? Math.max(l.a[1], ys[i - 1] + 13) : l.a[1]);
+      out += `<g opacity="${o.toFixed(2)}" font-family="Space Mono, monospace" font-size="5.2" font-weight="700" text-anchor="middle">`;
+      L.forEach((l, i) => {
+        const [x, ay] = l.a, y = ys[i], bx = 74;
+        out += `<polyline points="${f2(x)},${f2(ay)} ${bx - 12},${f2(ay)} ${bx - 4.5},${f2(y)}" fill="none" stroke="${col.ink}" stroke-width=".35" stroke-dasharray="1.2 1"/>` +
+          `<circle cx="${f2(x)}" cy="${f2(ay)}" r=".9" fill="${col.ink}"/><circle cx="${bx}" cy="${f2(y)}" r="4.5" fill="#fff" stroke="${col.ink}" stroke-width=".7"/>` +
+          `<text x="${bx}" y="${f2(y + 1.8)}" fill="${col.ink}">${i + 1}</text>`;
+      });
+      out += '</g>';
+    }
+    svg.innerHTML = out;
+    VB = false;
+  }
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ex = document.getElementById('explode-svg'), hero = document.getElementById('hero-svg');
+  ex.setAttribute('viewBox', '-108 -160 188 290');
+  hero.setAttribute('viewBox', '-106 -90 170 220');
+
+  // The screen cycles through the real faces.
+  let face = 0, focus = null, t = 0;
+  const stateTag = document.getElementById('state-tag');
+  let view = 'A';
+  const draw = () => { render(ex, t, NAMES[face], true, view); if (focus !== null) applyFocus(); };
+  document.querySelectorAll('#views button').forEach(b => b.addEventListener('click', () => {
+    view = b.dataset.view;
+    document.querySelectorAll('#views button').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+    draw();
+  }));
+
+  if (reduce) render(hero, .45, 'VIBRATO', false);
+  else {
+    const t0 = performance.now();
+    const loop = now => { render(hero, .225 - .225 * Math.cos((now - t0) / 2600), NAMES[face], false); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  }
+
+  // Scroll drives the explode: down opens, up closes; t eases toward the target so wheel steps feel smooth.
+  const hint = document.getElementById('hint'), progressSlider = document.getElementById('explode-progress');
+  const clamp = v => Math.max(0, Math.min(1, v));
+  let target = 0, running = false;
+  function measure() { const r = ex.getBoundingClientRect(), vh = innerHeight; target = clamp((vh * (2 / 3) - r.top) / (vh * 0.55)); }
+  function frame() {
+    const d = target - t;
+    t = reduce || Math.abs(d) < 0.001 ? target : t + d * 0.12;
+    draw();
+    progressSlider.value = String(Math.round(t * 100));
+    hint.textContent = t > 0.98 ? '↑ 滚动：组装' : '↓ 滚动：分解';
+    running = t !== target;
+    if (running) requestAnimationFrame(frame);
+  }
+  function onScroll() { measure(); if (!running) { running = true; requestAnimationFrame(frame); } }
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll);
+  progressSlider.addEventListener('input', () => {
+    target = Number(progressSlider.value) / 100;
+    t = target;
+    frame();
+  });
+
+  // Layers panel highlights a layer
+  const rows = [...document.querySelectorAll('#layers li')];
+  function applyFocus() {
+    ex.classList.toggle('focusing', focus !== null);
+    ex.querySelectorAll('.layer').forEach(g => g.classList.toggle('on', +g.dataset.i === focus));
+    rows.forEach(li => li.classList.toggle('on', +li.dataset.i === focus));
+  }
+  rows.forEach(li => {
+    li.addEventListener('mouseenter', () => { focus = +li.dataset.i; applyFocus(); });
+    li.addEventListener('mouseleave', () => { focus = null; applyFocus(); });
+    li.addEventListener('click', () => { focus = focus === +li.dataset.i ? null : +li.dataset.i; applyFocus(); });
+  });
+
+  // Flat face layout with redline labels
+  const fsvg = document.getElementById('face-svg');
+  fsvg.setAttribute('viewBox', '-34 -26 132 172');
+  function flatScreen(cx, cy, w, h, name) {
+    const sx = w / 128, sy = h / 64, x0 = cx - w / 2, y0 = cy - h / 2;
+    return cells(name).map(([i, j, cw, ch]) => `<rect x="${f2(x0 + i * sx)}" y="${f2(y0 + j * sy)}" width="${f2(cw * sx)}" height="${f2(ch * sy)}" fill="#fff"/>`).join('');
+  }
+  function drawFace() {
+    const ink = col.ink, lab = (x, y, s, a = 'middle', c = ink) => `<text x="${x}" y="${y}" text-anchor="${a}" fill="${c}">${s}</text>`;
+    let s = `<g font-family="Space Mono, monospace" font-size="3.3" font-weight="700">`;
+    // jacks as tabs on the edges
+    const tab = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${ink}"/>`;
+    s += tab(X(-20.25) - 3, -4, 6, 4) + tab(X(11.76) - 2.5, -4, 5, 4) + tab(X(20.25) - 3, -4, 6, 4);
+    s += lab(X(-20.25), -7, 'MIDI OUT') + lab(X(11.76) - 4, -12, '9V') + lab(X(20.25) + 2, -7, 'MIDI IN');
+    s += tab(-4, 82, 4, 10) + lab(-6, 88.2, 'OUT', 'end');
+    s += tab(64, 82, 4, 10) + lab(70, 88.2, 'IN', 'start');
+    s += tab(64, 55.2, 3, 13) + lab(70, 62.9, 'USB-C', 'start');
+    s += `<rect x="0" y="0" width="64" height="119" rx="3.5" fill="#f7f5ee" stroke="${ink}" stroke-width=".5"/>`;
+    const names = ['SPEED', 'FDBK', 'DEPTH', 'MIX'];
+    pots.forEach(([x, y, r], i) => {
+      s += `<circle cx="${x}" cy="${y}" r="${r}" fill="#4fa56b" stroke="${ink}" stroke-width=".4"/><line x1="${x}" y1="${y}" x2="${x}" y2="${y - r + 1.2}" stroke="#fff" stroke-width=".9" stroke-linecap="round"/>`;
+      s += lab(x, y + r + 4.2, names[i], 'middle', '#2c6b41');
+    });
+    leds.forEach(([x, y], i) => s += `<circle cx="${x}" cy="${y}" r="2.4" fill="${ledOn()}" stroke="${ink}" stroke-width=".4"/>` + lab(x, y + 6, i ? 'TAP' : 'ON', 'middle', '#2c6b41'));
+    s += `<rect x="${scrC[0] - 15.5}" y="${scrC[1] - 8.25}" width="31" height="16.5" fill="#000"/>` + `<g id="flat-screen">${flatScreen(scrC[0], scrC[1], 29.4, 14.7, NAMES[face])}</g>`;
+    const hx = [...Array(6)].map((_, k) => { const a = (k * 60 + 30) * Math.PI / 180; return f2(fsw[0] + 7.6 * Math.cos(a)) + ',' + f2(fsw[1] + 7.6 * Math.sin(a)); }).join(' ');
+    // The footswitch is a real button here: click (or Enter / Space) to switch the pedal off and on.
+    s += `<g id="fsw-btn" role="button" tabindex="0" aria-pressed="${power}" aria-label="脚踏：${power ? '开' : '关'}，点一下${power ? '关掉' : '打开'}">` +
+      `<circle cx="${fsw[0]}" cy="${fsw[1]}" r="9" fill="transparent"/>` +
+      `<polygon class="fsw-nut" points="${hx}" fill="#dfe2dc" stroke="${ink}" stroke-width=".4"/><circle cx="${fsw[0]}" cy="${fsw[1]}" r="4.6" fill="#a7aba4" stroke="${ink}" stroke-width=".3"/><circle class="fsw-cap" cx="${fsw[0]}" cy="${fsw[1]}" r="3.1" fill="#f4f5f2" stroke="${ink}" stroke-width=".3"/></g>`;
+    s += '</g>';
+    fsvg.innerHTML = s;
+  }
+  drawFace();
+  function stomp() {
+    power = !power;
+    drawFace();
+    const b = document.getElementById('fsw-btn');
+    b.classList.add('pressed');
+    setTimeout(() => b.classList.remove('pressed'), 140);
+    b.focus({ preventScroll: true });
+    setFace(face);
+  }
+  fsvg.addEventListener('click', e => { if (e.target.closest('#fsw-btn')) stomp(); });
+  fsvg.addEventListener('keydown', e => { if (e.target.closest('#fsw-btn') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); stomp(); } });
+
+  // Summarize the milestone states from the checklist itself.
+  const stepNodes = [...document.querySelectorAll('.steps li')];
+  const doneCount = stepNodes.filter(node => node.classList.contains('done')).length;
+  const doingNode = stepNodes.find(node => node.classList.contains('doing'));
+  const nextCount = stepNodes.filter(node => node.classList.contains('next')).length;
+  const progress = document.querySelector('.progress-track[role="progressbar"]');
+  document.getElementById('progress-count').textContent = `${doneCount} / ${stepNodes.length} DONE`;
+  document.getElementById('progress-current').textContent = doingNode ? `NOW · ${doingNode.querySelector('b').textContent}` : 'NO ACTIVE STEP';
+  document.getElementById('count-done').textContent = `DONE ${doneCount}`;
+  document.getElementById('count-doing').textContent = `NOW ${doingNode ? 1 : 0}`;
+  document.getElementById('count-next').textContent = `NEXT ${nextCount}`;
+  progress.setAttribute('aria-valuemax', String(stepNodes.length));
+  progress.setAttribute('aria-valuenow', String(doneCount));
+  document.getElementById('progress-fill').style.width = (stepNodes.length ? doneCount / stepNodes.length * 100 : 0) + '%';
+
+  // Screen states panel
+  const scr = document.getElementById('screens');
+  const pix = n => cells(n).map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff"/>`).join('');
+  NAMES.forEach((n, i) => {
+    const fig = document.createElement('figure');
+    fig.dataset.i = i;
+    fig.innerHTML = `<svg viewBox="0 0 128 64">${pix(n)}</svg><figcaption>${n}</figcaption>`;
+    fig.addEventListener('click', () => { setFace(i); paused = true; });
+    scr.appendChild(fig);
+  });
+  // Mode buttons: stand-in for the software choosing an effect.
+  const modeList = document.getElementById('mode-list'), modeName = document.getElementById('mode-name');
+  MODES.forEach(([code, name], i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = `${code}<small>${name}</small>`;
+    b.addEventListener('click', () => { mode = i; setFace(face); });
+    modeList.appendChild(b);
+  });
+  let paused = false;
+  function setFace(i) {
+    face = i;
+    stateTag.textContent = power ? `${NAMES[i]} · ${MODES[mode][0]}` : 'OFF';
+    modeName.textContent = MODES[mode][1];
+    modeList.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', String(k === mode)));
+    document.getElementById('flat-screen').innerHTML = flatScreen(scrC[0], scrC[1], 29.4, 14.7, NAMES[i]);
+    scr.querySelectorAll('figure').forEach(f => { f.classList.toggle('on', +f.dataset.i === i); f.querySelector('svg').innerHTML = pix(NAMES[+f.dataset.i]); });
+    draw();
+  }
+  setFace(0);
+  if (!reduce) setInterval(() => { if (!paused) setFace((face + 1) % NAMES.length); }, 2400);
+
+  measure(); t = target; frame();
+})();
+</script>
+</body>
+</html>
